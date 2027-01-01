@@ -9,3 +9,4 @@ __pycache__/
 _shot*
 *.zip
 *.log
+_publish_assets.py
