@@ -1,7 +1,8 @@
-# 个人作息与时间记录，不随公开仓库上传
+# 个人作息、设置与时间记录，不随公开仓库上传
 plan.json
 plan.bak
 incoming.json
+settings.json
 
 # 运行与临时文件
 __pycache__/
