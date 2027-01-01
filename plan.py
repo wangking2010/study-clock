@@ -1,7 +1,8 @@
 import json, re, sys, os, tempfile, shutil
 from pathlib import Path
 from datetime import datetime, date, timedelta
-ROOT=Path(__file__).resolve().parent
+# 打包为独立 exe 后，计划文件放在 exe 同目录，而非 PyInstaller 临时解压目录
+ROOT=(Path(sys.executable).resolve().parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parent)
 FILE=ROOT/'plan.json'
 
 def minute(s):
