@@ -14,12 +14,14 @@ for name,r,args in [('SetFocus',H,[H]),('SetForegroundWindow',I,[H]),('EnableWin
 api(k,'GlobalLock',H,H); api(k,'GlobalUnlock',I,H)
 u.SetProcessDPIAware(); scale=u.GetDpiForSystem()/96 if hasattr(u,'GetDpiForSystem') else 1
 def p(n): return round(n*scale)
-W=p(286); BASE_H=p(176); MINI_H=p(44); height=BASE_H; compact=False; data={}; stamp=None; error=''; cls='StudyClockLocalV1'; test='--test' in sys.argv
+W=p(286); BASE_H=p(176); MINI_H=p(44); height=BASE_H; compact=False; data={}; stamp=None; error=''
+cls='StudyClockLocalV1'+os.environ.get('STUDYCLOCK_CLASS_SUFFIX','')  # 后缀仅供隔离测试使用
+test='--test' in sys.argv
 TASKBAR_MSG=u.RegisterWindowMessageW('TaskbarCreated')
 
 # ---- 个人设置（保存在程序同目录 settings.json） ----
 SETTINGS_FILE=ROOT/'settings.json'
-DEFAULT_SETTINGS={'sound':True,'notify':True,'prealert':True,'close_to_tray':True}
+DEFAULT_SETTINGS={'sound':True,'notify':True,'prealert':True,'close_to_tray':True,'web':True}
 def load_settings():
     s=dict(DEFAULT_SETTINGS)
     try:
@@ -535,9 +537,19 @@ def menu_command(h,cmd):
     if cmd==103: action_rest(h); return
     if cmd==104: open_rounds(h); return
     if cmd==105: open_editor(h); return
-    if cmd in (110,111,112,115):
-        key={110:'sound',111:'notify',112:'prealert',115:'close_to_tray'}[cmd]
+    if cmd in (110,111,112,115,117):
+        key={110:'sound',111:'notify',112:'prealert',115:'close_to_tray',117:'web'}[cmd]
         settings[key]=not settings.get(key,True); save_settings()
+        if cmd==117:
+            import web
+            if settings['web']:
+                if not web.start(): report_error(h,'端口被占用，网页服务可能已在运行')
+            else: web.stop()
+    elif cmd==116:
+        import web
+        if not web.running() and not web.start():
+            report_error(h,'端口被占用，网页服务可能已在运行')
+        web.open_page()
     elif cmd==113:
         try: set_autostart(not get_autostart())
         except Exception as e: report_error(h,'设置开机自启失败：'+str(e))
@@ -566,6 +578,8 @@ def popup_menu(h):
     add(113,'开机自启',True,get_autostart())
     add(114,'试听提示音')
     add(115,'关闭窗口时最小化到托盘',True,bool(settings.get('close_to_tray',True)))
+    add(116,'打开内网网页')
+    add(117,'内网网页服务',True,bool(settings.get('web',True)))
     sep()
     add(130,'退出学习钟')
     pt=POINT(); u.GetCursorPos(c.byref(pt)); u.SetForegroundWindow(h)
@@ -598,6 +612,7 @@ def proc(h,msg,wp,lp):
                 if cur: action_skip(h)
             return 0
         if msg==517: popup_menu(h); return 0
+        if msg==0x0111: menu_command(h,wp&0xFFFF); return 0  # WM_COMMAND：托盘菜单之外也可触发
         if msg==16: close_action(h); return 0
         if msg==256 and (wp==122 or (full and wp==27)):
             if not lp & (1<<30): toggle_full(h)
@@ -695,6 +710,9 @@ def main():
             if u.RegisterHotKey(h,hid,0x0003|0x4000,key): registered_hotkeys.append(hid)
     else: minimized=False
     u.SetTimer(h,1,500,None)
+    if settings.get('web',True):
+        import web
+        web.start()  # 内网网页服务（端口 8765），托盘菜单可开关
     if not minimized:
         u.ShowWindow(h,4); u.SetForegroundWindow(h)
     tick(h)

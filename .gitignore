@@ -3,6 +3,7 @@ plan.json
 plan.bak
 incoming.json
 settings.json
+goals.json
 
 # 运行与临时文件
 __pycache__/

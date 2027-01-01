@@ -5,7 +5,7 @@
 ![Platform: Windows 10+](https://img.shields.io/badge/platform-Windows%2010%2B-66E9B2?style=flat-square)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-66E9B2?style=flat-square)
 
-**一个能被 AI 一句话排课、也能一键排轮次的 Windows 置顶学习钟。** 它实时读取系统时间，自动判断此刻该学习、休息还是空档，用倒计时、进度条和下一段提示把安排钉在桌面角落。到点会用提示音和桌面通知提醒你，窗口可收进系统托盘常驻后台；不想麻烦 AI 时，点「轮次」或「＋计划」就能手动排好。
+**一个能被 AI 一句话排课、也能一键排轮次的 Windows 置顶学习钟。** 它实时读取系统时间，自动判断此刻该学习、休息还是空档，用倒计时、进度条和下一段提示把安排钉在桌面角落。到点会用提示音和桌面通知提醒你，窗口可收进系统托盘常驻后台；不想麻烦 AI 时，点「轮次」或「＋计划」就能手动排好。它还内置了一个 **内网网页控制台**：浏览器里实时看倒计时、管理目标日倒计时、用一句话排课。
 
 [**下载 exe（免 Python）**](https://github.com/wangking2010/study-clock/releases/latest/download/StudyClock.exe) ｜ [最新 Release](https://github.com/wangking2010/study-clock/releases/latest) ｜ [下载源码 ZIP](https://github.com/wangking2010/study-clock/archive/refs/heads/main.zip)
 
@@ -64,6 +64,21 @@
 **轮次面板**：点主窗口或全屏顶部的「轮次」（或托盘菜单「生成学习轮次…」），填写名称、学习时长、休息时长、轮数和开始时间，面板会实时预览结束时间，例如「今天 16:10 开始，共 3 轮，18:40 结束」。点「生成并保存」后自动按「学习 → 休息 → 学习 …」交替排入**当天**计划，最后一轮学习后不再追加休息；支持 1–600 分钟、1–12 轮，超出当天 24:00 或与已有安排重叠时会拦截并提示，不会覆盖原有计划。
 
 **快调按钮**：主窗口底部和全屏底部都有同样一排按钮，只改动正在进行的当天安排，不会污染每天或按星期的重复计划。
+
+## 内网网页控制台
+
+学习钟会在本机 **8765 端口**自动开启一个网页控制台（托盘菜单可随时开关或打开页面）：本机访问 `http://127.0.0.1:8765`，同一局域网的手机 / 平板 / 其他电脑访问 `http://<这台电脑的IP>:8765` 即可，无需安装任何东西。界面与桌面端同一套深色暖色设计，零外部资源、完全离线。
+
+![内网网页控制台：实时倒计时、目标日、一句话排课](docs/screenshot-web.png)
+
+| 模块 | 说明 |
+| --- | --- |
+| **实时状态** | 每秒刷新的倒计时、进度条、状态色和下一段提示，与桌面小窗完全同步（同一份 `plan.json`） |
+| **今日安排** | 时间线浏览任意日期的时段，可添加、编辑、删除；与桌面端共用同一套重叠校验 |
+| **目标日倒计时** | 添加「期末考试」这类目标日期，卡片显示 D-Day 天数与时间进度条，支持删除；保存在程序同目录 `goals.json` |
+| **一句话排课** | 输入「今晚8点开始，先学45分钟数学，休息10分钟，再学40分钟英语」，离线规则解析器即刻拆成时段并预览，确认后写入计划；支持今天/明天/后天、「上午/下午/晚上」、「9点到11点」区间、「一小时/半小时」等说法，识别不到的部分会给出提醒 |
+
+网页只读写本机文件、不联网，适合宿舍 / 家庭 / 小团队内网使用；请注意它默认对局域网开放且无鉴权，请勿把该端口暴露到公网。也可不启动桌面程序，单独运行 `启动学习钟网页.cmd` 只用网页。
 
 | 按钮 | 作用 |
 | --- | --- |
@@ -124,15 +139,18 @@
 | --- | --- |
 | `StudyClock.exe` | Release 附件：免 Python 的单文件程序（不在源码仓库中） |
 | `启动学习钟.cmd` | 源码版无控制台启动入口 |
+| `启动学习钟网页.cmd` | 单独启动内网网页控制台（无需桌面程序） |
 | `clock.pyw` | 置顶小窗、全屏模式、手动计划面板、轮次面板、提醒与快调 |
 | `plan.py` | 计划校验、导入、时段匹配、顺延/跳过/提前休息/轮次生成与备份 |
 | `win_tray.py` | 系统托盘图标与气泡、提示音合成、开机自启读写 |
+| `web.py` | 内网网页服务：API、一句话排课解析器、目标日存储 |
+| `web/index.html` | 网页控制台界面（单文件、零外部资源） |
 | `study-clock/SKILL.md` | WorkBuddy 自然语言导入技能 |
 | `示例.json` | 可直接导入的计划示例 |
 | `docs/` | 演示动图与界面截图 |
 | `LICENSE` | MIT 许可证 |
 
-运行时会在程序同目录生成 `plan.json`、`plan.bak`、`settings.json`，它们属于个人数据，已被 `.gitignore` 忽略。
+运行时会在程序同目录生成 `plan.json`、`plan.bak`、`settings.json`、`goals.json`，它们属于个人数据，已被 `.gitignore` 忽略。
 
 ## English
 
@@ -147,6 +165,7 @@
 - **Three layouts** — a 286 × 176 always-on-top card, a 286 × 44 mini bar, and a fullscreen focus mode (`F11` to enter, `Esc` to leave).
 - **Flexible recurrence** — `daily`, weekdays `"1"`–`"7"`, or specific `YYYY-MM-DD` dates; the most specific key wins for that day.
 - **Zero dependencies, fully offline** — pure Python standard library plus Win32 GDI. No account, no network calls, no telemetry. Your plan stays in a local `plan.json` next to the app.
+- **Built-in LAN web console** — the app serves a dashboard on port 8765: a live per-second countdown synced with the desktop window, a timeline editor for any date, D-day countdown cards (`goals.json`), and an offline rule-based parser that turns *"今晚8点开始，先学45分钟数学，休息10分钟，再学40分钟英语"* into schedule rows with a preview before applying. Open `http://<this PC's IP>:8765` from any device on the same network — nothing to install.
 - **Optional natural-language import** — a WorkBuddy Skill (`study-clock/SKILL.md`) converts a sentence like *"Study math for 45 minutes at 8 pm, take a 10-minute break, then English for 40 minutes"* into the JSON plan.
 
 ### Download & run
